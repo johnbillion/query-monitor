@@ -45,10 +45,6 @@ parameters:
 			identifier: phpstanWP.wpConstant.fetch
 		# Forward compatibility with newer WP versions
 		-
-			identifier: WPCompat.actionNotAvailable.deprecatedclassrun
-		-
-			identifier: WPCompat.filterNotAvailable.deprecatedclasstriggererror
-		-
 			identifier: WPCompat.filterNotAvailable.loadtranslationfile
 		# setAccessible() is deprecated in PHP 8.4+ but needed for PHP < 8.1
 		-

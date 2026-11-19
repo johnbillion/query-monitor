@@ -2,7 +2,7 @@
 
 Contributors: johnbillion
 Tags: debug, debug-bar, development, performance, query monitor
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 4.1.2
 License: GPL v2 or later
 Donate link: https://github.com/sponsors/johnbillion
