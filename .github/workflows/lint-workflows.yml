@@ -30,3 +30,20 @@ jobs:
       actions: read          # Needed for codeql-action/upload-sarif to read workflow run info.
       contents: read         # Needed to clone the repo.
     uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-workflow-lint.yml@eb2d82e393c234644ce3c627508f5ddb5aa6152f # 3.0.3
+
+  lockfile:
+    name: Verify actions lockfile
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # Needed to clone the repo.
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify actions lockfile
+        uses: github/gh-actions-lock@verify/v0.5.1
+        with:
+          args: --verify --fail-on-warning
