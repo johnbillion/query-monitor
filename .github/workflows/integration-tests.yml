@@ -45,10 +45,9 @@ jobs:
       matrix:
         include:
           # Latest:
-          # Use the full version number to keep wp-phpunit on 7.1 until wp-phpunit 7.2 is published.
-          - wp: '7.2.0'
+          - wp: '7.2'
             php: '8.6'
-          - wp: '7.2.0'
+          - wp: '7.2'
             php: '7.4'
           # Latest -1:
           - wp: '7.1'
