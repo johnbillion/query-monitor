@@ -34,10 +34,6 @@ parameters:
 	universalObjectCratesClasses:
 		- QM_Data_Fallback
 	ignoreErrors:
-		# Test factory methods return int|WP_Error but we know they succeed in tests
-		-
-			path: tests/integration/*
-			message: '#int\|WP_Error given#'
 		# WP constants are used intentionally in early-loading contexts
 		-
 			identifier: phpstanWP.wpConstant.fetch
