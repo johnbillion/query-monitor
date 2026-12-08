@@ -34,8 +34,6 @@ parameters:
 	universalObjectCratesClasses:
 		- QM_Data_Fallback
 	ignoreErrors:
-		# The `wpdb` class exposes its properties via `__get()`
-		- '#^Access to protected property wpdb::#'
 		# Test factory methods return int|WP_Error but we know they succeed in tests
 		-
 			path: tests/integration/*
