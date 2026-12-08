@@ -38,8 +38,7 @@
 		"phpstan/phpstan-phpunit": "2.0.16",
 		"squizlabs/php_codesniffer": "3.13.6",
 		"szepeviktor/phpstan-wordpress": "2.0.4",
-		"wp-coding-standards/wpcs": "3.4.1",
-		"wp-phpunit/wp-phpunit": "7.2.0"
+		"wp-coding-standards/wpcs": "3.4.1"
 	},
 	"autoload": {
 		"classmap": [
