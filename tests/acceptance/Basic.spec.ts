@@ -24,9 +24,7 @@ test.describe( 'Basic User Access', () => {
 			QueryMonitor,
 		} ) => {
 			await QueryMonitor.loginViaPage( role, role, { redirectTo: '/' } );
-
-			// Verify we're logged in as the correct user
-			await expect( page.locator( '#wp-admin-bar-my-account .display-name' ).first() ).toContainText( role );
+			await QueryMonitor.verifyLoggedInAs( role );
 
 			if ( access ) {
 				// User should have access to QM

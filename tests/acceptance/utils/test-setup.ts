@@ -1,35 +1,16 @@
-import { test as base, expect, Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+import { captureHtmlOnFailure } from '@johnbillion/plugin-infrastructure/acceptance';
 import { QueryMonitorUtils } from './query-monitor';
 import { QueryMonitorGlobalUtils } from './query-monitor-global-utils';
-import * as fs from 'fs';
-import * as path from 'path';
-
-class Admin {
-	private page: Page;
-
-	constructor( page: Page ) {
-		this.page = page;
-	}
-
-	async visitAdminPage( path: string = '', queryString: string = '' ) {
-		const url = `/wp-admin/${path}${queryString ? '?' + queryString : ''}`;
-		await this.page.goto( url );
-	}
-}
 
 type QueryMonitorFixtures = {
-	admin: Admin;
 	QueryMonitor: QueryMonitorUtils;
 	globalUtils: QueryMonitorGlobalUtils;
 };
 
 export const test = base.extend<QueryMonitorFixtures>( {
-	admin: async ( { page }, use ) => {
-		const admin = new Admin( page );
-		await use( admin );
-	},
-	QueryMonitor: async ( { page, admin, globalUtils }, use ) => {
-		const QueryMonitor = new QueryMonitorUtils( page, admin, globalUtils );
+	QueryMonitor: async ( { page, globalUtils }, use ) => {
+		const QueryMonitor = new QueryMonitorUtils( page, globalUtils );
 		await use( QueryMonitor );
 	},
 	globalUtils: async ( {}, use, testInfo ) => {
@@ -39,19 +20,6 @@ export const test = base.extend<QueryMonitorFixtures>( {
 	},
 } );
 
-// Add automatic HTML capture on failure
-test.afterEach(async ({ page }, testInfo) => {
-	if (testInfo.status !== 'passed') {
-		// Capture the page HTML content
-		const html = await page.content();
-		const htmlPath = path.join(testInfo.outputDir, 'page-content.html');
-		fs.writeFileSync(htmlPath, html, 'utf8');
-		testInfo.attachments.push({
-			name: 'page-html',
-			path: htmlPath,
-			contentType: 'text/html',
-		});
-	}
-});
+captureHtmlOnFailure( test );
 
 export { expect };

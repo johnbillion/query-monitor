@@ -21,7 +21,7 @@ jobs:
   deploy:
     name: Deploy Tag
     if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
-    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-deploy-tag.yml@8e4cd5ed4bcefd3568e4fbd2c5712fc3bf294be4 # 3.1.0
+    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-deploy-tag.yml@eb721f2b960d8fc3b430ab334f43e871aec548c4 # 4.0.0
     permissions:
       contents: read       # Required to clone the repo and read releases for the changelog
       issues: write        # Required for write access to milestones

@@ -13,7 +13,7 @@ jobs:
     name: WordPress.org
     permissions:
       contents: read
-    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-deploy-assets.yml@8e4cd5ed4bcefd3568e4fbd2c5712fc3bf294be4 # 3.1.0
+    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-deploy-assets.yml@eb721f2b960d8fc3b430ab334f43e871aec548c4 # 4.0.0
     with:
       plugin: query-monitor
       readme: readme.txt
