@@ -54,7 +54,7 @@ test.describe( 'Accessibility', () => {
 		page,
 		QueryMonitor,
 	} ) => {
-		await QueryMonitor.loginViaPage( 'admin', 'password', '/' );
+		await QueryMonitor.loginViaPage( 'admin', 'password', { redirectTo: '/' } );
 
 		// Open QM
 		await page.locator( '#wp-admin-bar-query-monitor' ).click();

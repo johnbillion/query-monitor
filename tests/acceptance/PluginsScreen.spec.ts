@@ -9,7 +9,7 @@ test.describe( 'Plugins Screen', () => {
 		page,
 		QueryMonitor,
 	} ) => {
-		await QueryMonitor.loginViaPage( 'admin', 'password', '/wp-admin/plugins.php' );
+		await QueryMonitor.loginViaPage( 'admin', 'password', { redirectTo: '/wp-admin/plugins.php' } );
 
 		await expect( page.locator( '#query-monitor-main' ) ).not.toBeVisible();
 
