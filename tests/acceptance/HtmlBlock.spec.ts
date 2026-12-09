@@ -16,7 +16,7 @@ test.describe( 'HTML Block', () => {
 	} );
 
 	test( 'Post with HTML block containing script tag should not break QM output', async ( { page, QueryMonitor } ) => {
-		await QueryMonitor.loginViaPage( 'admin', 'password', `/?p=${postId}` );
+		await QueryMonitor.loginViaPage( 'admin', 'password', { redirectTo: `/?p=${postId}` } );
 
 		// The QueryMonitorData variable should be a valid object.
 		// If the </script> in the block innerHTML broke out of the

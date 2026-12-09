@@ -1,58 +1,19 @@
 import { Page, Locator, expect } from '@playwright/test';
-import { GlobalUtils } from '@johnbillion/plugin-infrastructure/acceptance';
+import { GlobalUtils, PageUtils } from '@johnbillion/plugin-infrastructure/acceptance';
 
 // Simple admin utility interface to match what we need
 interface Admin {
 	visitAdminPage( path?: string, queryString?: string ): Promise<void>;
 }
 
-export class QueryMonitorUtils {
-	private page: Page;
+export class QueryMonitorUtils extends PageUtils {
 	private admin: Admin;
 	private globalUtils: GlobalUtils;
-	private pendingLogin: { username: string; password: string } | null = null;
 
 	constructor( page: Page, admin: Admin, globalUtils: GlobalUtils ) {
-		this.page = page;
+		super( page );
 		this.admin = admin;
 		this.globalUtils = globalUtils;
-	}
-
-	/**
-	 * Login via the wp-login.php page, then get redirected to the given URL
-	 */
-	async loginViaPage( username: string, password: string, redirectTo: string = '/wp-admin/' ) {
-		await this.page.goto( `/wp-login.php?redirect_to=${ encodeURIComponent( redirectTo ) }` );
-		await this.page.fill( 'input[name="log"]', username );
-		await this.page.fill( 'input[name="pwd"]', password );
-		await this.page.locator( '#wp-submit' ).click();
-
-		// Wait for the redirect to complete before returning, otherwise a subsequent
-		// navigation can race the login request and land without the auth cookie.
-		await this.page.waitForURL( ( url ) => ! url.pathname.endsWith( '/wp-login.php' ) );
-
-		// WP returns a 200 for a failed login, so assert on the logged-in state instead. This checks the cookie
-		// rather than the admin bar because some redirect targets, such as fatal errors, don't show it.
-		const cookies = await this.page.context().cookies();
-		expect( cookies.some( ( cookie ) => cookie.name.startsWith( 'wordpress_logged_in_' ) ) ).toBe( true );
-	}
-
-	/**
-	 * Login as part of the next `amOnAPage…()` navigation, which avoids loading the dashboard after logging in
-	 */
-	loginOnNextVisit( username: string, password: string ) {
-		this.pendingLogin = { username, password };
-	}
-
-	private async visit( url: string ) {
-		if ( this.pendingLogin ) {
-			const { username, password } = this.pendingLogin;
-			this.pendingLogin = null;
-			await this.loginViaPage( username, password, url );
-			return;
-		}
-
-		await this.page.goto( url );
 	}
 
 	/**
