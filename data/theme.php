@@ -109,4 +109,9 @@ class QM_Data_Theme extends QM_Data {
 	 * }>
 	 */
 	public $unsuccessful_template_parts;
+
+	/**
+	 * @var ?array<int, string>
+	 */
+	public $unsuccessful_block_template_parts;
 }
