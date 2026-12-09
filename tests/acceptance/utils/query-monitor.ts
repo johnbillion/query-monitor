@@ -1,64 +1,7 @@
-import { Page, Locator, expect } from '@playwright/test';
-import { GlobalUtils, PageUtils } from '@johnbillion/plugin-infrastructure/acceptance';
-
-// Simple admin utility interface to match what we need
-interface Admin {
-	visitAdminPage( path?: string, queryString?: string ): Promise<void>;
-}
+import { Locator, expect } from '@playwright/test';
+import { PageUtils } from '@johnbillion/plugin-infrastructure/acceptance';
 
 export class QueryMonitorUtils extends PageUtils {
-	private admin: Admin;
-	private globalUtils: GlobalUtils;
-
-	constructor( page: Page, admin: Admin, globalUtils: GlobalUtils ) {
-		super( page );
-		this.admin = admin;
-		this.globalUtils = globalUtils;
-	}
-
-	/**
-	 * Check for admin success notice
-	 */
-	async seeAdminSuccessNotice( text: string ) {
-		await expect( this.page.locator( '.notice-success' ) ).toContainText( text );
-	}
-
-	/**
-	 * Check for admin warning notice
-	 */
-	async seeAdminWarningNotice( text: string ) {
-		await expect( this.page.locator( '.notice-warning' ) ).toContainText( text );
-	}
-
-	/**
-	 * Check for admin error notice
-	 */
-	async seeAdminErrorNotice( text: string ) {
-		await expect( this.page.locator( '.notice-error' ) ).toContainText( text );
-	}
-
-	/**
-	 * Check for admin info notice
-	 */
-	async seeAdminInfoNotice( text: string ) {
-		await expect( this.page.locator( '.notice-info' ) ).toContainText( text );
-	}
-
-	/**
-	 * Create a user with the specified username, role, and optional custom data
-	 */
-	createUser( username: string, role: string, customData: { email?: string; name?: string; locale?: string } = {} ) {
-		const email = customData.email || `${username}@example.com`;
-		const displayName = customData.name || username;
-
-		this.globalUtils.runWPCLICommand( `user create ${username} ${email} --role=${role} --display_name="${displayName}" --user_pass=password` );
-
-		// Set user locale if provided
-		if ( customData.locale ) {
-			this.globalUtils.runWPCLICommand( `user meta update ${username} locale ${customData.locale}` );
-		}
-	}
-
 	/**
 	 * Navigate to a page that triggers a "doing it wrong" scenario
 	 */
