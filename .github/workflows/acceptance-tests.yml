@@ -73,7 +73,7 @@ jobs:
           - wp: '6.4'
             php: '7.4'
       fail-fast: false
-    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-acceptance-tests.yml@eb721f2b960d8fc3b430ab334f43e871aec548c4 # 4.0.0
+    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-acceptance-tests.yml@b10f3df5caee83f5f1e11efcc44ed314706b053c # 4.1.0
     with:
       node: true
       php: ${{ matrix.php }}

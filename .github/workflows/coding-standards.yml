@@ -52,7 +52,7 @@ jobs:
     name: ${{ matrix.label }}
     permissions:
       contents: read
-    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-coding-standards.yml@eb721f2b960d8fc3b430ab334f43e871aec548c4 # 4.0.0
+    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-coding-standards.yml@b10f3df5caee83f5f1e11efcc44ed314706b053c # 4.1.0
     strategy:
       matrix:
         label:
