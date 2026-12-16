@@ -40,4 +40,18 @@ class CollectorThemeTest extends Test {
 
 	}
 
+	public function testMissingBlockTemplatePartsAreShownAsNotLoaded(): void {
+		$collector = new \QM_Collector_Theme();
+		$file = get_theme_file_path( 'parts/header.html' );
+
+		$collector->action_render_block_core_template_part_file( 'theme//header', array( 'slug' => 'header' ), $file );
+		$collector->action_render_block_core_template_part_none( 'theme//i-do-not-exist', array( 'slug' => 'i-do-not-exist' ), '' );
+		$collector->action_render_block_core_template_part_none( 'theme//i-do-not-exist', array( 'slug' => 'i-do-not-exist' ), '' );
+		$collector->process();
+
+		$data = $collector->get_data();
+
+		self::assertSame( array( 'theme//i-do-not-exist' ), $data->unsuccessful_block_template_parts );
+		self::assertSame( array( \QM_Util::standard_dir( $file ) ), array_keys( $data->template_parts ) );
+	}
 }
