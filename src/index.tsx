@@ -4,6 +4,7 @@ import { QM } from '../output/qm';
 import { Fatal } from '../output/fatal';
 import { iSettings } from '../output/panels/panels';
 import { MainContextType, DurationUnit } from '../output/contexts/main-context';
+import { startWebVitals } from '../output/html/web_vitals';
 
 import { iQMData, initializeQMData, mergeSettings, registerAllPanels, buildMenus } from './panels';
 
@@ -23,6 +24,7 @@ if ( QueryMonitorData === false ) {
 
 initializeQMData( QueryMonitorData );
 registerAllPanels();
+startWebVitals();
 
 // Build the toolbar and panel navigation menus, merging client-side
 // contributions from registered panels with the server-provided menus.

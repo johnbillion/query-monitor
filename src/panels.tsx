@@ -35,6 +35,7 @@ import { Styles, stylesMenu } from '../output/html/assets_styles';
 import { Theme, themeMenu } from '../output/html/theme';
 import { Timing, timingMenu } from '../output/html/timing';
 import { Transients, transientsMenu } from '../output/html/transients';
+import { WebVitals, webVitalsMenu } from '../output/html/web_vitals';
 
 /**
  * Raw settings from PHP, before merging with l10n values.
@@ -250,6 +251,14 @@ export function registerAllPanels(): void {
 			render: ( data, settings ) => <Timeline data={ data } settings={ settings } />,
 			order: 5,
 			menu: timelineMenu,
+		}
+	);
+	registerOverview(
+		'web_vitals',
+		{
+			render: () => <WebVitals />,
+			order: 6,
+			menu: webVitalsMenu,
 		}
 	);
 
