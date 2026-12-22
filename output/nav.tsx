@@ -33,7 +33,7 @@ export interface iNavMenuItem {
  * compatibility with third-party plugins that use server-side menus.
  */
 function normaliseMenuItem( item: iNavMenuItem ): iNavMenuItem {
-	if ( item.ok_count != null ) {
+	if ( item.ok_count != null || typeof item.title !== 'string' ) {
 		return item;
 	}
 

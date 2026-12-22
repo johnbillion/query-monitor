@@ -509,6 +509,11 @@ class QM_Dispatcher_Html extends QM_Dispatcher {
 		);
 
 		foreach ( $this->admin_bar_menu as $menu ) {
+			// An entry without a title only holds children added to a client-side panel, eg. `qm-overview`.
+			if ( empty( $menu['title'] ) || empty( $menu['id'] ) ) {
+				continue;
+			}
+
 			$admin_bar_menu['sub'][ $menu['id'] ] = $menu;
 		}
 
