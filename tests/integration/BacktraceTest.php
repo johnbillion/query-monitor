@@ -995,4 +995,89 @@ class BacktraceTest extends Test {
 		self::assertInstanceOf( \QM_Component::class, $component );
 		self::assertNotEmpty( $file_dirs->getValue() );
 	}
+
+	/**
+	 * The trace mirrors a `do_action( 'qm/start' )` call from outside any function in the theme's functions.php,
+	 * so the only frame that refers to the theme is the hook frame that gets ignored.
+	 */
+	public function testTimerStartedAtTopLevelOfThemeFunctionsFileIsAttributedToTheme(): void {
+		$qm_dir = dirname( __DIR__, 2 );
+		$theme_file = get_stylesheet_directory() . '/functions.php';
+
+		self::assertSame(
+			\QM_Component::TYPE_STYLESHEET,
+			\QM_Util::get_file_component( $theme_file )->type,
+			'Precondition: the theme file should belong to the stylesheet component.'
+		);
+		$trace = array(
+			array(
+				'class' => 'QM_Backtrace',
+				'type' => '->',
+				'function' => '__construct',
+				'file' => $qm_dir . '/classes/Timer.php',
+				'line' => 56,
+			),
+			array(
+				'class' => 'QM_Timer',
+				'type' => '->',
+				'function' => 'start',
+				'file' => $qm_dir . '/collectors/timing.php',
+				'line' => 71,
+			),
+			array(
+				'class' => 'QM_Collector_Timing',
+				'type' => '->',
+				'function' => 'action_function_time_start',
+				'file' => ABSPATH . WPINC . '/class-wp-hook.php',
+				'line' => 341,
+			),
+			array(
+				'class' => 'WP_Hook',
+				'type' => '->',
+				'function' => 'apply_filters',
+				'file' => ABSPATH . WPINC . '/class-wp-hook.php',
+				'line' => 365,
+			),
+			array(
+				'class' => 'WP_Hook',
+				'type' => '->',
+				'function' => 'do_action',
+				'file' => ABSPATH . WPINC . '/plugin.php',
+				'line' => 522,
+			),
+			array(
+				'function' => 'do_action',
+				'file' => $theme_file,
+				'line' => 4,
+				'args' => array( 'qm/start', 'my_timer' ),
+			),
+			array(
+				'function' => 'require_once',
+				'file' => ABSPATH . 'wp-settings.php',
+				'line' => 695,
+			),
+			array(
+				'function' => 'require_once',
+				'file' => ABSPATH . 'wp-config.php',
+				'line' => 100,
+			),
+		);
+
+		$bt = $this->create_backtrace( $trace, array(
+			'ignore_hook' => array(
+				'qm/start' => true,
+			),
+		) );
+
+		$component = $bt->get_component();
+
+		self::assertSame(
+			\QM_Component::TYPE_STYLESHEET,
+			$component->type,
+			sprintf(
+				'A timer started at the top level of the theme functions.php file should be attributed to the theme, not "%s".',
+				$component->name
+			)
+		);
+	}
 }
