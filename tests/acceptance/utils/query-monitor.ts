@@ -67,6 +67,13 @@ export class QueryMonitorUtils extends PageUtils {
 	}
 
 	/**
+	 * Navigate to a page that alters the panel menu via the PHP filters
+	 */
+	async amOnAPageWithPanelMenu( test: string ) {
+		await this.visit( `/?_qm_acceptance_group=panel_menu&_qm_acceptance_test=${test}` );
+	}
+
+	/**
 	 * Assert that the QM menu is visible with a warning indicator
 	 */
 	async seeQMMenuWithWarning() {
