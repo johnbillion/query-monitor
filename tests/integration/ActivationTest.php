@@ -74,19 +74,61 @@ class ActivationTest extends Test {
 		self::assertSame( $contents, file_get_contents( $this->dropin ) );
 	}
 
-	private function activate(): void {
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function testDropinIsNotCreatedOnActivationWhenFileModsAreDisallowed(): void {
+		define( 'DISALLOW_FILE_MODS', true );
+
+		$this->activate();
+
+		self::assertFalse( is_link( $this->dropin ), 'The db.php drop-in should not be created when DISALLOW_FILE_MODS is true' );
+		self::assertFileDoesNotExist( $this->dropin );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function testDropinIsNotDeletedOnDeactivationWhenFileModsAreDisallowed(): void {
+		$this->activate();
+
+		self::assertTrue( is_link( $this->dropin ) );
+
+		define( 'DISALLOW_FILE_MODS', true );
+
+		$this->deactivate();
+
+		self::assertTrue( is_link( $this->dropin ), 'The db.php drop-in should not be deleted when DISALLOW_FILE_MODS is true' );
+	}
+
+	/**
+	 * @group ms-required
+	 */
+	public function testDropinIsNotDeletedOnSingleSiteDeactivationInMultisite(): void {
+		$this->activate( false );
+
+		self::assertTrue( is_link( $this->dropin ) );
+
+		$this->deactivate( false );
+
+		self::assertTrue( is_link( $this->dropin ), 'The db.php drop-in should not be deleted when deactivated on one site in a network' );
+	}
+
+	private function activate( ?bool $network_wide = null ): void {
 		$hook = 'activate_' . $this->plugin;
 		$before = did_action( $hook );
 
-		self::assertNull( activate_plugin( $this->plugin, '', is_multisite() ) );
+		self::assertNull( activate_plugin( $this->plugin, '', $network_wide ?? is_multisite() ) );
 		self::assertSame( $before + 1, did_action( $hook ), 'The activation hook did not run' );
 	}
 
-	private function deactivate(): void {
+	private function deactivate( ?bool $network_wide = null ): void {
 		$hook = 'deactivate_' . $this->plugin;
 		$before = did_action( $hook );
 
-		deactivate_plugins( $this->plugin, false, is_multisite() );
+		deactivate_plugins( $this->plugin, false, $network_wide ?? is_multisite() );
 
 		self::assertSame( $before + 1, did_action( $hook ), 'The deactivation hook did not run' );
 	}
