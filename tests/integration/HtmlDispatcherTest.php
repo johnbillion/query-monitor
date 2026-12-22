@@ -228,14 +228,29 @@ class HtmlDispatcherTest extends Test {
 			$_wp_current_template_content = $original_template_content;
 		}
 
-		// A regex rather than the HTML API so this works on WordPress < 6.5, and so an unescaped
-		// `</script>` in the data ends the match early, as it would in a browser.
-		self::assertSame( 1, preg_match( '#<script[^>]*id="query-monitor-inline-data"[^>]*>(.*?)</script>#is', $output, $matches ) );
+		// String searches rather than the HTML API so this works on WordPress < 6.5, and so an unescaped
+		// `</script>` in the data ends the script early, as it would in a browser. A regex can hit the
+		// PCRE backtrack limit on the size of this output.
+		$tag = strpos( $output, 'id="query-monitor-inline-data"' );
+		self::assertIsInt( $tag );
+		$open = strpos( $output, '>', $tag );
+		self::assertIsInt( $open );
+		$close = stripos( $output, '</script>', $open );
+		self::assertIsInt( $close );
+		$script = substr( $output, $open + 1, $close - $open - 1 );
+
+		$prefix = 'var QueryMonitorData = ';
+		$start = strpos( $script, $prefix );
+		self::assertIsInt( $start );
+		$json = substr( $script, $start + strlen( $prefix ) );
 
 		// Older WordPress versions wrap the script in CDATA comments.
-		self::assertSame( 1, preg_match( '#var QueryMonitorData = (.+?);\s*(?:/\* \]\]> \*/)?\s*$#s', $matches[1], $matches ) );
-
-		$json = $matches[1];
+		$json = rtrim( $json );
+		if ( str_ends_with( $json, '/* ]]> */' ) ) {
+			$json = rtrim( substr( $json, 0, -strlen( '/* ]]> */' ) ) );
+		}
+		self::assertStringEndsWith( ';', $json );
+		$json = substr( $json, 0, -1 );
 
 		// WordPress 7.1+ escapes `</script` itself, so assert that QM's own JSON encoding contains no tags.
 		self::assertStringNotContainsString( '<', $json );
