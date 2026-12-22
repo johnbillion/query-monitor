@@ -140,6 +140,11 @@ class QM_Timer {
 	 * @return float
 	 */
 	public function get_time() {
+		// The end is null if the timer was never stopped, eg. a block whose `render_block` filter didn't fire.
+		if ( null === $this->end ) {
+			return 0.0;
+		}
+
 		return $this->end['time'] - $this->start['time'];
 	}
 
@@ -147,6 +152,10 @@ class QM_Timer {
 	 * @return int
 	 */
 	public function get_memory() {
+		if ( null === $this->end ) {
+			return 0;
+		}
+
 		return $this->end['memory'] - $this->start['memory'];
 	}
 
