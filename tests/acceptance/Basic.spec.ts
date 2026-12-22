@@ -23,10 +23,8 @@ test.describe( 'Basic User Access', () => {
 			page,
 			QueryMonitor,
 		} ) => {
-			await QueryMonitor.loginViaPage( role, role, '/' );
-
-			// Verify we're logged in as the correct user
-			await expect( page.locator( '#wp-admin-bar-my-account .display-name' ).first() ).toContainText( role );
+			await QueryMonitor.loginViaPage( role, role, { redirectTo: '/' } );
+			await QueryMonitor.verifyLoggedInAs( role );
 
 			if ( access ) {
 				// User should have access to QM
@@ -46,7 +44,7 @@ test.describe( 'Basic User Access', () => {
 		QueryMonitor,
 	} ) => {
 		await page.setViewportSize( { width: 390, height: 844 } );
-		await QueryMonitor.loginViaPage( 'administrator', 'administrator', '/' );
+		await QueryMonitor.loginViaPage( 'administrator', 'administrator', { redirectTo: '/' } );
 
 		await page.locator( '#wp-admin-bar-query-monitor' ).click();
 		await expect( page.locator( '#wp-admin-bar-query-monitor .ab-submenu' ) ).toBeVisible();

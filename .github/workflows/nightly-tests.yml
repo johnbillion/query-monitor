@@ -46,7 +46,7 @@ jobs:
           - '8.6'
           - '7.4'
       fail-fast: false
-    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-acceptance-tests.yml@52de98a23b5c85d2024c71073ea4ef1770db7428 # 3.0.0
+    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-acceptance-tests.yml@b10f3df5caee83f5f1e11efcc44ed314706b053c # 4.1.0
     with:
       node: true
       php: ${{ matrix.php }}
@@ -57,7 +57,7 @@ jobs:
     name: Nightly ${{ matrix.label }}
     permissions:
       contents: read
-    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-integration-tests.yml@52de98a23b5c85d2024c71073ea4ef1770db7428 # 3.0.0
+    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-integration-tests.yml@b10f3df5caee83f5f1e11efcc44ed314706b053c # 4.1.0
     strategy:
       matrix:
         label:
