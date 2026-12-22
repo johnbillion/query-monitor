@@ -35,6 +35,18 @@ if ( isset( $_GET['_qm_acceptance_group'] ) && 'doing_it_wrong_rest' === $_GET['
 	ini_set( 'log_errors', '1' );
 	ini_set( 'display_errors', '0' );
 	ini_set( 'error_log', WP_CONTENT_DIR . '/qm-acceptance-doing-it-wrong.log' );
+
+	// CI runs with WP_DEBUG off on PHP 8.1+, which stops `_doing_it_wrong()` from triggering an error at all.
+	// This applies the same `doing_it_wrong_trigger_error` check that core does when WP_DEBUG is on.
+	if ( ! WP_DEBUG ) {
+		error_reporting( E_ALL );
+
+		add_action( 'doing_it_wrong_run', function( $function_name, $message, $version ) {
+			if ( apply_filters( 'doing_it_wrong_trigger_error', true, $function_name, $message, $version ) ) {
+				trigger_error( "Function {$function_name} was called incorrectly. {$message}", E_USER_NOTICE );
+			}
+		}, 10, 3 );
+	}
 }
 
 add_action( 'init', function() {
