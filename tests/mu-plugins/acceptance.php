@@ -15,6 +15,10 @@ add_filter( 'pre_http_request', function( $pre, array $args, string $url ) {
 	return $pre;
 }, 10, 3 );
 
+// The first front-end request after an install inserts a fallback navigation post, which can exceed the default
+// slow query threshold on a slow runner and cause the admin bar menu to show a notice.
+define( 'QM_DB_EXPENSIVE', 0.2 );
+
 if ( isset( $_GET['_qm_acceptance_group'] ) && 'fatal_errors' === $_GET['_qm_acceptance_group'] ) {
 	// Log to a file that the tests can read via WP-CLI, which runs in a separate container.
 	ini_set( 'log_errors', '1' );

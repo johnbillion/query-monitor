@@ -8,7 +8,7 @@ test.describe( 'Bundle globals', () => {
 
 	test( 'Loading the panel does not define global formatting functions', async ( { page, QueryMonitor } ) => {
 		// Older WordPress versions load their own global sprintf functions in wp-admin.
-		await QueryMonitor.loginViaPage( 'admin', 'password', '/' );
+		await QueryMonitor.loginViaPage( 'admin', 'password', { redirectTo: '/' } );
 		await QueryMonitor.openQMPanel( 'Overview' );
 
 		expect( await page.evaluate( () => typeof Reflect.get( window, 'sprintf' ) ) ).toBe( 'undefined' );
@@ -22,7 +22,7 @@ test.describe( 'Bundle globals', () => {
 			}
 		} );
 
-		await QueryMonitor.loginViaPage( 'admin', 'password', '/' );
+		await QueryMonitor.loginViaPage( 'admin', 'password', { redirectTo: '/' } );
 		await QueryMonitor.openQMPanel( 'Overview' );
 
 		expect( await page.evaluate( () => Reflect.get( window, 'sprintf' )() ) ).toBe( 'existing formatter' );
