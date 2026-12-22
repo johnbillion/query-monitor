@@ -9,6 +9,30 @@ class CollectorDoingItWrongTest extends Test {
 	 */
 	public $collector;
 
+	private const EARLY_TEXT_DOMAIN = 'qm-test-early-translation';
+
+	/**
+	 * How many nested "translation loading triggered too early" notices to allow before the
+	 * text domain is forced to a loaded state, which ends any recursion cleanly.
+	 */
+	private const EARLY_RECURSION_LIMIT = 10;
+
+	private ?\QM_Collector_Caps $caps = null;
+
+	private ?int $previous_user = null;
+
+	/**
+	 * @var array<string, int>
+	 */
+	private array $saved_actions = array();
+
+	/**
+	 * @var array<string, mixed>
+	 */
+	private array $saved_globals = array();
+
+	private int $early_translation_notices = 0;
+
 	#[\Override]
 	public function set_up(): void {
 		parent::set_up();
@@ -19,6 +43,24 @@ class CollectorDoingItWrongTest extends Test {
 
 	#[\Override]
 	public function tear_down(): void {
+		global $wp_actions;
+
+		foreach ( $this->saved_actions as $action => $count ) {
+			$wp_actions[ $action ] = $count;
+		}
+
+		foreach ( $this->saved_globals as $name => $value ) {
+			$GLOBALS[ $name ] = $value;
+		}
+
+		if ( null !== $this->previous_user ) {
+			wp_set_current_user( $this->previous_user );
+		}
+
+		if ( $this->caps ) {
+			$this->caps->tear_down();
+		}
+
 		$this->collector->tear_down();
 
 		parent::tear_down();
@@ -182,6 +224,103 @@ class CollectorDoingItWrongTest extends Test {
 
 		// Some messages have a trailing space when the optional message is empty.
 		self::assertSame( $expected_message, trim( $actions[0]->jsonSerialize()['message'] ) );
+	}
+
+	public function testEarlyTranslationInCapabilityCheckDoesNotRecurse(): void {
+		$this->simulate_early_loading_as_admin();
+		$this->setExpectedIncorrectUsage( '_load_textdomain_just_in_time' );
+		$this->register_unloaded_text_domain( self::EARLY_TEXT_DOMAIN );
+
+		$filter = static function ( array $caps ): array {
+			__( 'Hello', self::EARLY_TEXT_DOMAIN );
+			return $caps;
+		};
+		add_filter( 'map_meta_cap', $filter );
+
+		try {
+			current_user_can( 'edit_posts' );
+		} finally {
+			remove_filter( 'map_meta_cap', $filter );
+		}
+
+		self::assertSame(
+			1,
+			$this->early_translation_notices,
+			'Loading a translation too early inside a capability check should trigger one notice. More than one means the doing_it_wrong_trigger_error filter re-entered the capability check recursively.'
+		);
+	}
+
+	public function testCapabilityCheckWithCapsCollectorDoesNotLoadQmTranslationsEarly(): void {
+		$this->simulate_early_loading_as_admin();
+		$this->caps = new \QM_Collector_Caps();
+		$this->caps->set_up();
+		$this->register_unloaded_text_domain( 'query-monitor' );
+
+		current_user_can( 'edit_posts' );
+
+		$this->setExpectedIncorrectUsage( 'my_function' );
+		_doing_it_wrong( 'my_function', 'This is wrong.', '2.0.0' );
+
+		self::assertSame( 0, $this->early_translation_notices );
+	}
+
+	/**
+	 * @param string $function_name
+	 * @param string $message
+	 */
+	public function stop_early_translation_recursion( $function_name, $message ): void {
+		if ( '_load_textdomain_just_in_time' !== $function_name ) {
+			return;
+		}
+
+		$this->early_translation_notices++;
+
+		if ( $this->early_translation_notices < self::EARLY_RECURSION_LIMIT ) {
+			return;
+		}
+
+		// Marking the domain as loaded makes the next __() call return without recursing.
+		foreach ( array( self::EARLY_TEXT_DOMAIN, 'query-monitor' ) as $domain ) {
+			if ( str_contains( $message, $domain ) ) {
+				$GLOBALS['l10n'][ $domain ] = new \NOOP_Translations();
+			}
+		}
+	}
+
+	/**
+	 * Translations loaded before after_setup_theme trigger a _doing_it_wrong() notice.
+	 */
+	private function simulate_early_loading_as_admin(): void {
+		global $wp_actions, $wp_textdomain_registry;
+
+		$this->saved_globals = array(
+			'l10n' => $GLOBALS['l10n'] ?? array(),
+			'l10n_unloaded' => $GLOBALS['l10n_unloaded'] ?? array(),
+			'wp_textdomain_registry' => $wp_textdomain_registry,
+		);
+		$GLOBALS['wp_textdomain_registry'] = clone $wp_textdomain_registry;
+
+		$this->previous_user = get_current_user_id();
+		wp_set_current_user( self::factory()->user->create( array(
+			'role' => 'administrator',
+		) ) );
+
+		// Hooks are restored in parent::tear_down().
+		add_action( 'doing_it_wrong_run', array( $this, 'stop_early_translation_recursion' ), 1, 2 );
+
+		foreach ( array( 'after_setup_theme', 'init' ) as $action ) {
+			if ( isset( $wp_actions[ $action ] ) ) {
+				$this->saved_actions[ $action ] = $wp_actions[ $action ];
+				unset( $wp_actions[ $action ] );
+			}
+		}
+	}
+
+	private function register_unloaded_text_domain( string $domain ): void {
+		global $wp_textdomain_registry;
+
+		unset( $GLOBALS['l10n'][ $domain ], $GLOBALS['l10n_unloaded'][ $domain ] );
+		$wp_textdomain_registry->set( $domain, determine_locale(), '/tmp/' . $domain . '/' );
 	}
 
 }
