@@ -200,7 +200,10 @@ class HtmlDispatcherTest extends Test {
 			'post_content' => "<!-- wp:html -->\n{$inner_html}\n<!-- /wp:html -->",
 		) );
 
+		// With a block theme the collector parses the template instead of the post content.
+		$original_template_content = $_wp_current_template_content;
 		$_wp_current_template_content = null;
+
 		$url = get_permalink( $post_id );
 		self::assertIsString( $url );
 		$this->go_to( $url );
@@ -222,6 +225,7 @@ class HtmlDispatcherTest extends Test {
 			$output = Supports\TestHtmlDispatcher::run_before_output( $dispatcher );
 		} finally {
 			$processed->setValue( $collectors, true );
+			$_wp_current_template_content = $original_template_content;
 		}
 
 		// A regex rather than the HTML API so this works on WordPress < 6.5, and so an unescaped
