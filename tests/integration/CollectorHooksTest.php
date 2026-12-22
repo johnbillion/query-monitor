@@ -4,12 +4,6 @@ namespace QM\Tests;
 
 class CollectorHooksTest extends Test {
 
-	/**
-	 * QM_SHOW_ALL_HOOKS is a constant, so this runs in its own process to avoid leaking it into other tests.
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
 	public function testActionsAreListedInFiringOrderWhenAllHooksAreShown(): void {
 		global $wp_actions;
 
@@ -20,9 +14,13 @@ class CollectorHooksTest extends Test {
 		do_action( 'qm_test_first_action' );
 		do_action( 'qm_test_second_action' );
 
-		define( 'QM_SHOW_ALL_HOOKS', true );
-
-		$collector = new \QM_Collector_Hooks();
+		// Avoids defining QM_SHOW_ALL_HOOKS, which would leak into other tests.
+		$collector = new class() extends \QM_Collector_Hooks {
+			#[\Override]
+			protected function show_all_hooks(): bool {
+				return true;
+			}
+		};
 		$collector->process();
 		$data = $collector->get_data();
 
@@ -34,25 +32,16 @@ class CollectorHooksTest extends Test {
 		$listed_actions = array_values( array_intersect( $listed, $fired ) );
 		$expected = array_values( array_intersect( $fired, $listed ) );
 
-		// assertSame() can't be used here because a ComparisonFailure breaks reporting from an isolated process.
-		self::assertTrue(
-			$expected === $listed_actions,
-			sprintf(
-				"Actions that fired should be listed in the order they fired when QM_SHOW_ALL_HOOKS is enabled.\nExpected: %s\nActual:   %s",
-				implode( ', ', $expected ),
-				implode( ', ', $listed_actions )
-			)
+		self::assertSame(
+			$expected,
+			$listed_actions,
+			'Actions that fired should be listed in the order they fired when all hooks are shown'
 		);
 
-		$first_listed = array_slice( $listed, 0, count( $listed_actions ) );
-
-		self::assertTrue(
-			$first_listed === $listed_actions,
-			sprintf(
-				"Actions that fired should be listed before hooks that did not fire when QM_SHOW_ALL_HOOKS is enabled.\nExpected: %s\nActual:   %s",
-				implode( ', ', $listed_actions ),
-				implode( ', ', $first_listed )
-			)
+		self::assertSame(
+			$listed_actions,
+			array_slice( $listed, 0, count( $listed_actions ) ),
+			'Actions that fired should be listed before hooks that did not fire when all hooks are shown'
 		);
 	}
 

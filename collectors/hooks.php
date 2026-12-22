@@ -49,7 +49,7 @@ class QM_Collector_Hooks extends QM_DataCollector {
 			$hooks[] = QM_Hook::process( 'all', 'action', $wp_filter['all'] ?? null, self::$hide_qm, self::$hide_core );
 		}
 
-		$this->data->all_hooks = defined( 'QM_SHOW_ALL_HOOKS' ) && QM_SHOW_ALL_HOOKS;
+		$this->data->all_hooks = $this->show_all_hooks();
 
 		if ( $this->data->all_hooks ) {
 			// Show all hooks
@@ -73,6 +73,10 @@ class QM_Collector_Hooks extends QM_DataCollector {
 		$this->data->hooks = $hooks;
 		$this->data->php_int_max = PHP_INT_MAX;
 		$this->data->php_int_min = PHP_INT_MIN;
+	}
+
+	protected function show_all_hooks(): bool {
+		return defined( 'QM_SHOW_ALL_HOOKS' ) && QM_SHOW_ALL_HOOKS;
 	}
 
 }
