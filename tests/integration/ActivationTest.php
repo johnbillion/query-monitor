@@ -74,31 +74,19 @@ class ActivationTest extends Test {
 		self::assertSame( $contents, file_get_contents( $this->dropin ) );
 	}
 
-	/**
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
 	public function testDropinIsNotCreatedOnActivationWhenFileModsAreDisallowed(): void {
-		define( 'DISALLOW_FILE_MODS', true );
-
-		$this->activate();
+		$this->activation_with_file_mods_disallowed()->activate( is_multisite() );
 
 		self::assertFalse( is_link( $this->dropin ), 'The db.php drop-in should not be created when DISALLOW_FILE_MODS is true' );
 		self::assertFileDoesNotExist( $this->dropin );
 	}
 
-	/**
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
 	public function testDropinIsNotDeletedOnDeactivationWhenFileModsAreDisallowed(): void {
 		$this->activate();
 
 		self::assertTrue( is_link( $this->dropin ) );
 
-		define( 'DISALLOW_FILE_MODS', true );
-
-		$this->deactivate();
+		$this->activation_with_file_mods_disallowed()->deactivate( is_multisite() );
 
 		self::assertTrue( is_link( $this->dropin ), 'The db.php drop-in should not be deleted when DISALLOW_FILE_MODS is true' );
 	}
@@ -114,6 +102,23 @@ class ActivationTest extends Test {
 		$this->deactivate( false );
 
 		self::assertTrue( is_link( $this->dropin ), 'The db.php drop-in should not be deleted when deactivated on one site in a network' );
+	}
+
+	/**
+	 * Avoids defining DISALLOW_FILE_MODS, which would leak into other tests. The hooks that the constructor
+	 * adds are removed when the test case restores hooks in tear_down().
+	 */
+	private function activation_with_file_mods_disallowed(): \QM_Activation {
+		return new class( dirname( __DIR__, 2 ) . '/query-monitor.php' ) extends \QM_Activation {
+			public function __construct( string $file ) {
+				parent::__construct( $file );
+			}
+
+			#[\Override]
+			protected function file_mods_allowed(): bool {
+				return false;
+			}
+		};
 	}
 
 	private function activate( ?bool $network_wide = null ): void {
