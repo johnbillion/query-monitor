@@ -172,6 +172,120 @@ class CollectorDoingItWrongTest extends Test {
 	}
 
 	/**
+	 * @dataProvider dataTriggeredErrors
+	 * @param callable(): void $trigger
+	 */
+	public function testPhpErrorIsTriggeredForUserWhoCanViewQueryMonitor( string $function_name, callable $trigger, string $expected_deprecated, string $expected_incorrect ): void {
+		if ( ! function_exists( $function_name ) ) {
+			self::markTestSkipped( "{$function_name}() is not available in this version of WordPress." );
+		}
+
+		// The WP test suite prevents these errors from being triggered. Hooks are restored in parent::tear_down().
+		foreach ( array( 'doing_it_wrong', 'deprecated_function', 'deprecated_argument', 'deprecated_class', 'deprecated_file', 'deprecated_hook' ) as $type ) {
+			remove_filter( "{$type}_trigger_error", '__return_false' );
+		}
+
+		$user = self::factory()->user->create_and_get();
+		// Granted directly because administrators only get this cap on single site.
+		$user->add_cap( 'view_query_monitor' );
+		wp_set_current_user( $user->ID );
+
+		self::assertTrue( current_user_can( 'view_query_monitor' ) );
+
+		if ( '' !== $expected_deprecated ) {
+			$this->setExpectedDeprecated( $expected_deprecated );
+		}
+
+		if ( '' !== $expected_incorrect ) {
+			$this->setExpectedIncorrectUsage( $expected_incorrect );
+		}
+
+		$errors = array();
+
+		set_error_handler( static function ( int $errno, string $errstr ) use ( &$errors ): bool {
+			$errors[] = $errstr;
+			return true;
+		} );
+
+		try {
+			$trigger();
+		} finally {
+			restore_error_handler();
+		}
+
+		self::assertCount( 1, $errors, 'The PHP error should be triggered so it reaches the error log' );
+	}
+
+	/**
+	 * @return array<string, array{
+	 *   0: string,
+	 *   1: callable(): void,
+	 *   2: string,
+	 *   3: string,
+	 * }>
+	 */
+	public function dataTriggeredErrors(): array {
+		return array(
+			'argument' => array(
+				'_deprecated_argument',
+				static function (): void {
+					_deprecated_argument( 'my_function', '2.0.0' );
+				},
+				'my_function',
+				'',
+			),
+			'class' => array(
+				'_deprecated_class',
+				static function (): void {
+					_deprecated_class( 'My_Class', '2.0.0' );
+				},
+				'My_Class',
+				'',
+			),
+			'constructor' => array(
+				'_deprecated_constructor',
+				static function (): void {
+					_deprecated_constructor( 'My_Class', '2.0.0' );
+				},
+				'',
+				'',
+			),
+			'doing it wrong' => array(
+				'_doing_it_wrong',
+				static function (): void {
+					_doing_it_wrong( 'my_function', 'This is wrong.', '2.0.0' );
+				},
+				'',
+				'my_function',
+			),
+			'file' => array(
+				'_deprecated_file',
+				static function (): void {
+					_deprecated_file( 'my_file.php', '2.0.0' );
+				},
+				'my_file.php',
+				'',
+			),
+			'function' => array(
+				'_deprecated_function',
+				static function (): void {
+					_deprecated_function( 'my_function', '2.0.0' );
+				},
+				'my_function',
+				'',
+			),
+			'hook' => array(
+				'_deprecated_hook',
+				static function (): void {
+					_deprecated_hook( 'my_hook', '2.0.0' );
+				},
+				'my_hook',
+				'',
+			),
+		);
+	}
+
+	/**
 	 * @param class-string<\QM_Wrong<*>> $expected_class
 	 */
 	private function assertCollected( string $expected_class, string $expected_message ): void {
