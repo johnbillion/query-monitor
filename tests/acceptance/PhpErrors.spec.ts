@@ -1,4 +1,4 @@
-import { test } from './utils/test-setup';
+import { test, expect } from './utils/test-setup';
 
 test.describe( 'PHP Errors', () => {
 	test.beforeAll( async ( { globalUtils } ) => {
@@ -48,5 +48,26 @@ test.describe( 'PHP Errors', () => {
 		await QueryMonitor.seeInQMPanel( 'PHP Errors', 'This is a single test warning' );
 		await QueryMonitor.seeInQMPanel( 'PHP Errors', 'This is a repeated test warning' );
 		await QueryMonitor.seeInQMPanel( 'PHP Errors', 'This is a test notice' );
+	} );
+
+	// QM sends PHP errors in response headers for Ajax requests and redirects. The nginx server in the test
+	// environment uses its default `fastcgi_buffer_size` of one memory page, as do many production proxies, so
+	// these tests rely on that config to detect headers that are too large.
+	test.describe( 'Many errors', () => {
+		const message = 'response headers sent by QM for PHP errors should fit within the proxy\'s header buffer';
+
+		test( 'Ajax request should succeed', async ( { page, QueryMonitor } ) => {
+			await QueryMonitor.loginViaPage( 'admin', 'password' );
+			const response = await page.request.get( '/wp-admin/admin-ajax.php?action=qm_test&_qm_acceptance_group=php_errors&_qm_acceptance_test=many' );
+			expect( response.status(), message ).toBe( 200 );
+		} );
+
+		test( 'Redirect should succeed', async ( { page, QueryMonitor } ) => {
+			await QueryMonitor.loginViaPage( 'admin', 'password' );
+			const response = await page.request.get( '/wp-admin/?_qm_acceptance_group=php_errors&_qm_acceptance_test=many', {
+				maxRedirects: 0,
+			} );
+			expect( response.status(), message ).toBe( 302 );
+		} );
 	} );
 } );
