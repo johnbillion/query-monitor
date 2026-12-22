@@ -30,6 +30,13 @@ if ( isset( $_GET['_qm_acceptance_group'] ) && 'fatal_errors' === $_GET['_qm_acc
 	}
 }
 
+if ( isset( $_GET['_qm_acceptance_group'] ) && 'doing_it_wrong_rest' === $_GET['_qm_acceptance_group'] ) {
+	// Log to a file that the tests can read via WP-CLI, which runs in a separate container.
+	ini_set( 'log_errors', '1' );
+	ini_set( 'display_errors', '0' );
+	ini_set( 'error_log', WP_CONTENT_DIR . '/qm-acceptance-doing-it-wrong.log' );
+}
+
 add_action( 'init', function() {
 	if ( ! isset( $_GET['_qm_acceptance_group'], $_GET['_qm_acceptance_test'] ) ) {
 		return;
@@ -40,6 +47,24 @@ add_action( 'init', function() {
 			switch ( $_GET['_qm_acceptance_test'] ) {
 				case 'function':
 					_deprecated_function( 'my_function', '2.0.0' );
+					break;
+				default:
+					throw new \InvalidArgumentException( 'Unknown test: ' . $_GET['_qm_acceptance_test'] );
+					break;
+			}
+			break;
+		case 'doing_it_wrong_rest':
+			switch ( $_GET['_qm_acceptance_test'] ) {
+				case 'init':
+					// `REST_REQUEST` isn't defined until after `init`.
+					_doing_it_wrong( 'my_function', 'This is a test doing it wrong on init during a REST request.', '2.0.0' );
+					break;
+				case 'rest_api_init':
+					// Priority 1 runs before core's `rest_api_default_filters()` suppresses doing it wrong
+					// errors itself, so any suppression here comes from QM.
+					add_action( 'rest_api_init', function() {
+						_doing_it_wrong( 'my_function', 'This is a test doing it wrong on rest_api_init during a REST request.', '2.0.0' );
+					}, 1 );
 					break;
 				default:
 					throw new \InvalidArgumentException( 'Unknown test: ' . $_GET['_qm_acceptance_test'] );
