@@ -43,6 +43,26 @@ test.describe( 'Fatal Errors', () => {
 			await expect( page.locator( '.wp-die-message' ) ).toBeHidden();
 		} );
 
+		test( 'Fatal error inside a dashboard widget should be contained within the widget', async ( { page, QueryMonitor } ) => {
+			QueryMonitor.loginOnNextVisit( 'admin', 'password' );
+			await QueryMonitor.amOnAPageThatTriggersFatalError( 'dashboard-widget', '/wp-admin/' );
+
+			const widget = page.locator( '#qm_fatal_widget' );
+			const fatal = widget.locator( '#qm-fatal' );
+			await expect( fatal ).toContainText( message );
+
+			// The dashboard widgets wrapper has `overflow: hidden`, so any part of the error
+			// that extends outside the widget gets clipped.
+			const widgetBox = await widget.boundingBox();
+			const fatalBox = await fatal.boundingBox();
+			expect( widgetBox ).not.toBeNull();
+			expect( fatalBox ).not.toBeNull();
+			expect(
+				fatalBox!.y + fatalBox!.height,
+				'Bottom of the fatal error message should not extend below the bottom of the dashboard widget',
+			).toBeLessThanOrEqual( widgetBox!.y + widgetBox!.height );
+		} );
+
 		test( 'Fatal error during an Ajax request should be output as JSON and logged', async ( { page, QueryMonitor, globalUtils } ) => {
 			await QueryMonitor.loginViaPage( 'admin', 'password' );
 			const response = await page.request.get( '/wp-admin/admin-ajax.php?action=qm_test&_qm_acceptance_group=fatal_errors&_qm_acceptance_test=uncaught' );
