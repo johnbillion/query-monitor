@@ -43,18 +43,18 @@ class ActivationTest extends Test {
 		parent::tear_down();
 	}
 
-	public function testDropinIsDeletedOnDeactivation(): void {
-		symlink( dirname( __DIR__, 2 ) . '/wp-content/db.php', $this->dropin );
+	public function testDropinIsCreatedOnActivationAndDeletedOnDeactivation(): void {
+		self::assertFileDoesNotExist( $this->dropin );
 
-		if ( is_multisite() ) {
-			update_site_option( 'active_sitewide_plugins', array(
-				$this->plugin => time(),
-			) );
-		} else {
-			update_option( 'active_plugins', array( $this->plugin ) );
-		}
+		$this->activate();
 
-		deactivate_plugins( $this->plugin, false, is_multisite() );
+		self::assertTrue( is_link( $this->dropin ) );
+		self::assertSame(
+			realpath( dirname( __DIR__, 2 ) . '/wp-content/db.php' ),
+			realpath( $this->dropin )
+		);
+
+		$this->deactivate();
 
 		self::assertFalse( is_link( $this->dropin ) );
 		self::assertFileDoesNotExist( $this->dropin );
@@ -64,13 +64,31 @@ class ActivationTest extends Test {
 		$contents = '<?php // Another drop-in';
 		file_put_contents( $this->dropin, $contents );
 
-		self::assertNull( activate_plugin( $this->plugin, '', is_multisite() ) );
+		$this->activate();
+
 		self::assertFalse( is_link( $this->dropin ) );
 
-		deactivate_plugins( $this->plugin, false, is_multisite() );
+		$this->deactivate();
 
 		self::assertFileExists( $this->dropin );
 		self::assertSame( $contents, file_get_contents( $this->dropin ) );
+	}
+
+	private function activate(): void {
+		$hook = 'activate_' . $this->plugin;
+		$before = did_action( $hook );
+
+		self::assertNull( activate_plugin( $this->plugin, '', is_multisite() ) );
+		self::assertSame( $before + 1, did_action( $hook ), 'The activation hook did not run' );
+	}
+
+	private function deactivate(): void {
+		$hook = 'deactivate_' . $this->plugin;
+		$before = did_action( $hook );
+
+		deactivate_plugins( $this->plugin, false, is_multisite() );
+
+		self::assertSame( $before + 1, did_action( $hook ), 'The deactivation hook did not run' );
 	}
 
 	private function remove_dropin(): void {
