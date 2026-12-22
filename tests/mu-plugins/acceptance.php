@@ -68,6 +68,29 @@ add_action( 'init', function() {
 					@trigger_error( 'This is a test suppressed warning', E_USER_WARNING );
 					@trigger_error( 'This is a test suppressed notice', E_USER_NOTICE );
 					break;
+				case 'many':
+					// Ten distinct deprecation notices of a realistic length, as seen when running old code on a newer PHP.
+					foreach ( [ 'Cookie_Jar', 'Case_Insensitive_Dictionary' ] as $class ) {
+						foreach ( [ 'offsetExists', 'offsetGet', 'offsetSet', 'offsetUnset', 'getIterator' ] as $method ) {
+							trigger_error(
+								"Return type of {$class}::{$method}() should either be compatible with ArrayAccess::{$method}(mixed \$offset): mixed, or the #[\\ReturnTypeWillChange] attribute should be used to temporarily suppress the notice",
+								E_USER_DEPRECATED
+							);
+						}
+					}
+
+					add_action( 'wp_ajax_qm_test', function() {
+						wp_send_json_success();
+					} );
+
+					// QM's redirect dispatcher doesn't run in the admin area until `admin_init` has fired.
+					add_action( 'admin_init', function() {
+						if ( ! wp_doing_ajax() ) {
+							wp_safe_redirect( admin_url( 'index.php' ) );
+							exit;
+						}
+					} );
+					break;
 				default:
 					throw new \InvalidArgumentException( 'Unknown test: ' . $_GET['_qm_acceptance_test'] );
 					break;
