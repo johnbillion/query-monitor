@@ -291,7 +291,11 @@ class CollectorDoingItWrongTest extends Test {
 	 * Translations loaded before after_setup_theme trigger a _doing_it_wrong() notice.
 	 */
 	private function simulate_early_loading_as_admin(): void {
-		global $wp_actions, $wp_textdomain_registry;
+		global $wp_actions, $wp_textdomain_registry, $wp_version;
+
+		if ( version_compare( $wp_version, '6.7-alpha', '<' ) ) {
+			self::markTestSkipped( 'The notice for loading translations too early requires WordPress 6.7 or later.' );
+		}
 
 		$this->saved_globals = array(
 			'l10n' => $GLOBALS['l10n'] ?? array(),
