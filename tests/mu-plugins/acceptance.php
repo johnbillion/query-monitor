@@ -299,6 +299,23 @@ add_action( 'init', function() {
 					break;
 			}
 			break;
+		case 'panel_menu':
+			switch ( $_GET['_qm_acceptance_test'] ) {
+				case 'overview-child':
+					add_filter( 'qm/output/menus', function( array $menu ) {
+						$menu['qm-overview']['children']['test-overview-child'] = array(
+							'id' => 'test-overview-child',
+							'panel' => 'test-overview-child',
+							'title' => 'Test Overview Child',
+						);
+						return $menu;
+					} );
+					break;
+				default:
+					throw new \InvalidArgumentException( 'Unknown test: ' . $_GET['_qm_acceptance_test'] );
+					break;
+			}
+			break;
 		default:
 			throw new \InvalidArgumentException( 'Unknown group: ' . $_GET['_qm_acceptance_group'] );
 			break;

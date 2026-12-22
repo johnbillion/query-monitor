@@ -184,6 +184,34 @@ function buildSub( items: PanelMenuItem[] ): iQMMenu[ 'sub' ] {
 }
 
 /**
+ * Adds server-provided entries (from the PHP filters) to the client menu. A server entry
+ * without a title only exists because a plugin added children to a parent it doesn't own,
+ * e.g. `$menu['qm-overview']['children'][]`, so its children are nested under the matching
+ * client entry instead. Untitled entries with no matching client entry can't be shown.
+ */
+function mergeServerMenu( client: iNavMenu, server: iNavMenu ): iNavMenu {
+	const menu: iNavMenu = { ...client };
+
+	for ( const [ key, item ] of Object.entries( server ) ) {
+		if ( item.title ) {
+			menu[ key ] = item;
+			continue;
+		}
+
+		const clientKey = [ key, key.replace( /^qm-/, '' ) ].find( ( k ) => k in client );
+
+		if ( clientKey && item.children ) {
+			menu[ clientKey ] = {
+				...menu[ clientKey ],
+				children: { ...menu[ clientKey ].children, ...item.children },
+			};
+		}
+	}
+
+	return menu;
+}
+
+/**
  * Builds the admin toolbar menu and panel menu. Client entries come first
  * (ordered by their registration); any server-provided entries (e.g. third-party
  * panels using the PHP filters) are appended to the bottom in their server order.
@@ -199,7 +227,7 @@ export function buildMenus( server: iQM ): { menu: iQMMenu; panel_menu: iNavMenu
 
 	// Client entries carry a structured `count`; only server-provided entries embed
 	// the count in their title string (e.g. "Logs (5)"), so normalise just those.
-	const panel_menu: iNavMenu = { ...buildNav( tops ), ...normaliseMenu( server.panel_menu ) };
+	const panel_menu = mergeServerMenu( buildNav( tops ), normaliseMenu( server.panel_menu ) );
 	const sub: iQMMenu[ 'sub' ] = { ...buildSub( tops ), ...server.menu.sub };
 
 	let menuClass = '';
