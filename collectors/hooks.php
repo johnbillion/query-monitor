@@ -49,11 +49,15 @@ class QM_Collector_Hooks extends QM_DataCollector {
 			$hooks[] = QM_Hook::process( 'all', 'action', $wp_filter['all'] ?? null, self::$hide_qm, self::$hide_core );
 		}
 
-		$this->data->all_hooks = defined( 'QM_SHOW_ALL_HOOKS' ) && QM_SHOW_ALL_HOOKS;
+		$this->data->all_hooks = $this->show_all_hooks();
 
 		if ( $this->data->all_hooks ) {
-			// Show all hooks
-			$hook_names = array_keys( $wp_filter );
+			// Show all hooks. $wp_filter is in the order callbacks were first added, so list
+			// actions in the order they fired, followed by hooks that didn't fire.
+			$hook_names = array_merge(
+				array_keys( $wp_actions ),
+				array_keys( array_diff_key( $wp_filter, $wp_actions ) )
+			);
 		} else {
 			// Only show action hooks that have been called at least once
 			$hook_names = array_keys( $wp_actions );
@@ -73,6 +77,10 @@ class QM_Collector_Hooks extends QM_DataCollector {
 		$this->data->hooks = $hooks;
 		$this->data->php_int_max = PHP_INT_MAX;
 		$this->data->php_int_min = PHP_INT_MIN;
+	}
+
+	protected function show_all_hooks(): bool {
+		return defined( 'QM_SHOW_ALL_HOOKS' ) && QM_SHOW_ALL_HOOKS;
 	}
 
 }
