@@ -142,6 +142,13 @@ abstract class QM_Dispatcher {
 	 */
 	public function init() {
 		if ( ! self::user_can_view() ) {
+			if ( self::may_authenticate_later() ) {
+				add_filter( 'rest_authentication_errors', array( __CLASS__, 'filter_rest_authentication_errors' ), PHP_INT_MAX );
+				add_action( 'parse_request', array( __CLASS__, 'cease_unless_user_can_view' ), PHP_INT_MAX );
+				add_action( 'admin_init', array( __CLASS__, 'cease_unless_user_can_view' ) );
+				return;
+			}
+
 			do_action( 'qm/cease' );
 			return;
 		}
@@ -151,6 +158,33 @@ abstract class QM_Dispatcher {
 		}
 
 		add_action( 'send_headers', 'nocache_headers' );
+	}
+
+	/**
+	 * Core only accepts an application password once `REST_REQUEST` is defined, which happens after `init`,
+	 * so a request that sends one is treated as logged out until then.
+	 */
+	protected static function may_authenticate_later(): bool {
+		return isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] )
+			&& ! is_user_logged_in()
+			&& wp_is_application_passwords_available()
+			&& WP_Application_Passwords::is_in_use();
+	}
+
+	/**
+	 * @param mixed $errors
+	 * @return mixed
+	 */
+	public static function filter_rest_authentication_errors( $errors ) {
+		self::cease_unless_user_can_view();
+
+		return $errors;
+	}
+
+	public static function cease_unless_user_can_view(): void {
+		if ( ! self::user_can_view() ) {
+			do_action( 'qm/cease' );
+		}
 	}
 
 	/**
