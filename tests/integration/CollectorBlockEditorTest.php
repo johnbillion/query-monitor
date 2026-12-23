@@ -192,6 +192,43 @@ class CollectorBlockEditorTest extends Test {
 		self::assertNotSame( $timers[1], $timers[2] );
 	}
 
+	/**
+	 * Some plugins call `apply_filters( 'render_block_data', ... )` directly without
+	 * rendering the block, so `render_block` never fires and the block's timer is never stopped.
+	 *
+	 * @see https://github.com/johnbillion/query-monitor/issues/1118
+	 */
+	function testProcessingBlockWithUnstoppedTimerDoesNotTriggerWarning(): void {
+		$block = $this->makeBlock( 'core/paragraph' );
+
+		$this->collector->filter_render_block_data( $block );
+
+		$post_id = self::factory()->post->create( array(
+			'post_content' => '<!-- wp:paragraph --><p>test</p><!-- /wp:paragraph -->',
+		) );
+
+		$this->go_to( (string) get_permalink( $post_id ) );
+
+		$errors = array();
+		set_error_handler( function ( int $errno, string $errstr, string $errfile, int $errline ) use ( &$errors ): bool {
+			$errors[] = sprintf( '%s in %s:%d', $errstr, basename( $errfile ), $errline );
+			return true;
+		} );
+
+		try {
+			$this->collector->process();
+		} finally {
+			restore_error_handler();
+		}
+
+		self::assertSame( array(), $errors, 'Processing a block whose timer was never stopped should not trigger a PHP error' );
+
+		$data = $this->collector->get_data();
+
+		self::assertCount( 1, $data->post_blocks );
+		self::assertSame( 'core/paragraph', $data->post_blocks[0]->blockName );
+	}
+
 	function testTimingContextAlignmentWithSiblingGroups(): void {
 		$child_a = $this->makeBlock( 'core/paragraph' );
 		$child_b = $this->makeBlock( 'core/heading' );
