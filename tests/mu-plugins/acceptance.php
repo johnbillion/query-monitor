@@ -299,6 +299,30 @@ add_action( 'init', function() {
 					break;
 			}
 			break;
+		case 'redirects':
+			$target = home_url( '/?qm_redirected=1' );
+
+			switch ( $_GET['_qm_acceptance_test'] ) {
+				case 'init':
+					wp_redirect( $target );
+					exit;
+				case 'parse_request':
+					add_action( 'parse_request', function() use ( $target ) {
+						wp_redirect( $target );
+						exit;
+					} );
+					break;
+				case 'template_redirect':
+					add_action( 'template_redirect', function() use ( $target ) {
+						wp_redirect( $target );
+						exit;
+					}, 1 );
+					break;
+				default:
+					throw new \InvalidArgumentException( 'Unknown test: ' . $_GET['_qm_acceptance_test'] );
+					break;
+			}
+			break;
 		default:
 			throw new \InvalidArgumentException( 'Unknown group: ' . $_GET['_qm_acceptance_group'] );
 			break;
