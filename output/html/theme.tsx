@@ -167,7 +167,7 @@ export const Theme = ( { data }: PanelProps<DataTypes['response']> ) => {
 				<h3>
 					{ __( 'Template Parts', 'query-monitor' ) }
 				</h3>
-				{ parts ? (
+				{ parts && Object.keys( parts ).length > 0 ? (
 					<ul className="qm-ltr">
 						{ Object.keys( parts ).map( ( filename ) => (
 							<li key={ filename }>
@@ -203,13 +203,18 @@ export const Theme = ( { data }: PanelProps<DataTypes['response']> ) => {
 					</p>
 				) }
 
-				{ data.unsuccessful_template_parts && data.unsuccessful_template_parts.length > 0 && (
+				{ ( data.unsuccessful_template_parts?.length > 0 || ( data.unsuccessful_block_template_parts?.length ?? 0 ) > 0 ) && (
 					<>
 						<h4>
 							{ __( 'Not Loaded', 'query-monitor' ) }
 						</h4>
 						<ul>
-							{ data.unsuccessful_template_parts.map( ( requested, index ) => (
+							{ data.unsuccessful_block_template_parts?.map( ( id ) => (
+								<li key={ id } className="qm-ltr">
+									{ id }
+								</li>
+							) ) }
+							{ data.unsuccessful_template_parts?.map( ( requested, index ) => (
 								<Fragment key={ index }>
 									{ requested.name && (
 										<li>

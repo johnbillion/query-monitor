@@ -141,6 +141,12 @@
 				"required": ["slug", "name", "caller"],
 				"additionalProperties": false
 			}
+		},
+		"unsuccessful_block_template_parts": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
 		}
 	},
 	"additionalProperties": false
