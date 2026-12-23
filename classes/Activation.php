@@ -32,7 +32,7 @@ class QM_Activation extends QM_Plugin {
 		$db = WP_CONTENT_DIR . '/db.php';
 		$create_symlink = defined( 'QM_DB_SYMLINK' ) ? QM_DB_SYMLINK : true;
 
-		if ( $create_symlink && defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS ) {
+		if ( $create_symlink && ! $this->file_mods_allowed() ) {
 			$create_symlink = false;
 		}
 
@@ -72,6 +72,10 @@ class QM_Activation extends QM_Plugin {
 			}
 		}
 
+	}
+
+	protected function file_mods_allowed(): bool {
+		return ! ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS );
 	}
 
 	/**
