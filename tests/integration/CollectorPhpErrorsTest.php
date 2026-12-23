@@ -341,6 +341,24 @@ class CollectorPhpErrorsTest extends Test {
 		self::assertCount( 1, $calls );
 	}
 
+	function testItDoesNotRecordDoingItWrongErrorButStillPassesItOn(): void {
+		// The WP test suite prevents this error from being triggered. Hooks are restored in parent::tear_down().
+		remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+		$this->setExpectedIncorrectUsage( 'my_function' );
+
+		$calls = $this->setUpWithPreviousErrorHandler( true );
+
+		_doing_it_wrong( 'my_function', 'This is wrong.', '2.0.0' );
+
+		self::assertEmpty( $this->collector->get_data()->errors, 'Doing it wrong errors are shown in their own panel' );
+		self::assertCount( 1, $calls, 'Doing it wrong errors should be passed on to the previous error handler' );
+
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error
+		trigger_error( 'test', E_USER_NOTICE );
+
+		self::assertCount( 1, $this->collector->get_data()->errors );
+	}
+
 	function testItRecordsErrorWhenPreviousErrorHandlerReturnsTrue(): void {
 		$this->setUpWithPreviousErrorHandler( true );
 

@@ -40,14 +40,6 @@ class QM_Collector_Doing_It_Wrong extends QM_DataCollector {
 		add_action( 'deprecated_argument_run', array( $this, 'action_deprecated_argument_run' ), 10, 3 );
 		add_action( 'deprecated_hook_run', array( $this, 'action_deprecated_hook_run' ), 10, 4 );
 		add_action( 'deprecated_class_run', array( $this, 'action_deprecated_class_run' ), 10, 3 );
-
-		add_filter( 'deprecated_function_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		add_filter( 'deprecated_constructor_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		add_filter( 'deprecated_file_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		add_filter( 'deprecated_argument_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		add_filter( 'deprecated_hook_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		add_filter( 'doing_it_wrong_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		add_filter( 'deprecated_class_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
 	}
 
 	/**
@@ -63,30 +55,7 @@ class QM_Collector_Doing_It_Wrong extends QM_DataCollector {
 		remove_action( 'deprecated_hook_run', array( $this, 'action_deprecated_hook_run' ) );
 		remove_action( 'deprecated_class_run', array( $this, 'action_deprecated_class_run' ) );
 
-		remove_filter( 'deprecated_function_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		remove_filter( 'deprecated_constructor_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		remove_filter( 'deprecated_file_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		remove_filter( 'deprecated_argument_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		remove_filter( 'deprecated_hook_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		remove_filter( 'doing_it_wrong_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-		remove_filter( 'deprecated_class_trigger_error', array( $this, 'maybe_prevent_error' ), 999 );
-
 		parent::tear_down();
-	}
-
-	/**
-	 * Prevents the PHP error (notice or deprecated) from being triggered for doing it wrong calls when the
-	 * current user can view Query Monitor output.
-	 *
-	 * @param bool $trigger
-	 * @return bool
-	 */
-	public function maybe_prevent_error( $trigger ) {
-		if ( function_exists( 'wp_get_current_user' ) && current_user_can( 'view_query_monitor' ) ) {
-			return false;
-		}
-
-		return $trigger;
 	}
 
 	/**
