@@ -49,6 +49,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 	const positionKey = 'qm-container-position';
 	const themeKey = 'qm-theme';
 	const fabulousKey = 'qm-fabulous';
+	const keyboardShortcutKey = 'qm-keyboard-shortcut';
 	const editorKey = 'qm-editor';
 	const filtersKey = 'qm-filters';
 	const containerHeightKey = 'qm-container-height';
@@ -77,6 +78,14 @@ document.addEventListener( 'DOMContentLoaded', function () {
 			localStorage.setItem( fabulousKey, '1' );
 		} else {
 			localStorage.removeItem( fabulousKey );
+		}
+	}
+
+	const onKeyboardShortcutChange = ( keyboardShortcut: boolean ) => {
+		if ( keyboardShortcut ) {
+			localStorage.setItem( keyboardShortcutKey, '1' );
+		} else {
+			localStorage.removeItem( keyboardShortcutKey );
 		}
 	}
 
@@ -109,6 +118,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 	const editor = localStorage.getItem( editorKey ) ?? '';
 	const theme = localStorage.getItem( themeKey ) ?? 'auto';
 	const fabulous = !! localStorage.getItem( fabulousKey );
+	const keyboardShortcut = !! localStorage.getItem( keyboardShortcutKey );
 	const rawFilters = sessionStorage.getItem( filtersKey );
 	const filters = rawFilters ? JSON.parse( rawFilters ) : {};
 	const rawContainerHeight = localStorage.getItem( containerHeightKey );
@@ -153,6 +163,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 				colorScheme={ settings.color_scheme }
 				theme={ theme }
 				fabulous={ fabulous }
+				keyboardShortcut={ keyboardShortcut }
 				editor={ editor }
 				filters={ filters }
 				containerHeight={ containerHeight }
@@ -161,6 +172,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 				onSideChange={ onSideChange }
 				onThemeChange={ onThemeChange }
 				onFabulousChange={ onFabulousChange }
+				onKeyboardShortcutChange={ onKeyboardShortcutChange }
 				onEditorChange={ onEditorChange }
 				onFiltersChange={ onFiltersChange }
 				seen={ seen }

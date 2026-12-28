@@ -53,6 +53,7 @@ type Props = {
 	colorScheme: 'fresh' | 'modern';
 	theme: string;
 	fabulous: boolean;
+	keyboardShortcut: boolean;
 	editor: string;
 	filters: MainContextType['filters'];
 	seen: string;
@@ -68,6 +69,7 @@ type Props = {
 	onSideChange: ( side: boolean ) => void;
 	onThemeChange: ( theme: string ) => void;
 	onFabulousChange: ( fabulous: boolean ) => void;
+	onKeyboardShortcutChange: ( keyboardShortcut: boolean ) => void;
 	onEditorChange: ( editor: string ) => void;
 	onFiltersChange: ( filters: MainContextType['filters'] ) => void;
 	onSeenChange: ( panel: string ) => void;
@@ -83,6 +85,7 @@ export const QM = ( props: Props ) => {
 	const [ theme, setTheme ] = useState( props.theme );
 	const [ fabulous, setFabulous ] = useState( props.fabulous );
 	const [ fabulousAnimate, setFabulousAnimate ] = useState( false );
+	const [ keyboardShortcut, setKeyboardShortcut ] = useState( props.keyboardShortcut );
 	const [ editor, setEditor ] = useState( props.editor );
 	const [ filters, setFilters ] = useState( props.filters );
 	const [ seen, setSeen ] = useState( props.seen );
@@ -160,6 +163,11 @@ export const QM = ( props: Props ) => {
 			props.onFabulousChange( fabulous );
 			setFabulous( fabulous );
 			setFabulousAnimate( fabulous );
+		},
+		keyboardShortcut: keyboardShortcut,
+		setKeyboardShortcut: ( keyboardShortcut: boolean ) => {
+			props.onKeyboardShortcutChange( keyboardShortcut );
+			setKeyboardShortcut( keyboardShortcut );
 		},
 		editor: editor,
 		setEditor: ( editor: string ) => {
@@ -245,6 +253,28 @@ export const QM = ( props: Props ) => {
 			document.removeEventListener( 'click', onClick );
 		};
 	}, [ inWP ] );
+
+	// Toggles the panel with Shift+F12 when the shortcut is turned on in Settings.
+	useEffect( () => {
+		if ( ! inWP || ! keyboardShortcut ) {
+			return;
+		}
+
+		const onKeyDown = ( event: KeyboardEvent ) => {
+			if ( event.key !== 'F12' || ! event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.repeat ) {
+				return;
+			}
+
+			event.preventDefault();
+			setActive( ( current ) => ( current ? '' : 'overview' ) );
+		};
+
+		document.addEventListener( 'keydown', onKeyDown );
+
+		return () => {
+			document.removeEventListener( 'keydown', onKeyDown );
+		};
+	}, [ inWP, keyboardShortcut ] );
 
 	const mainRef = useRef<HTMLDivElement>( null );
 	const { onContainerResize, onPanelChange, containerHeight } = props;
