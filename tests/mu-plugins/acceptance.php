@@ -85,6 +85,13 @@ add_action( 'init', function() {
 						throw new \Error( 'This is a test fatal error' );
 					} );
 					break;
+				case 'dashboard-widget':
+					add_action( 'wp_dashboard_setup', function() {
+						wp_add_dashboard_widget( 'qm_fatal_widget', 'QM Fatal Widget', function() {
+							throw new \Error( 'This is a test fatal error' );
+						} );
+					} );
+					break;
 				default:
 					throw new \InvalidArgumentException( 'Unknown test: ' . $_GET['_qm_acceptance_test'] );
 					break;
