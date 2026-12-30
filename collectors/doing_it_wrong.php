@@ -82,11 +82,38 @@ class QM_Collector_Doing_It_Wrong extends QM_DataCollector {
 	 * @return bool
 	 */
 	public function maybe_prevent_error( $trigger ) {
-		if ( function_exists( 'wp_get_current_user' ) && current_user_can( 'view_query_monitor' ) ) {
+		if (
+			function_exists( 'wp_get_current_user' )
+			&& current_user_can( 'view_query_monitor' )
+			&& ! $this->is_request_without_display()
+		) {
 			return false;
 		}
 
 		return $trigger;
+	}
+
+	/**
+	 * Whether the current request is one where Query Monitor doesn't render its output,
+	 * such as a REST, JSON, or AJAX request. In those requests the error must not be
+	 * suppressed, otherwise it is hidden everywhere, including the debug log.
+	 *
+	 * @return bool
+	 */
+	private function is_request_without_display(): bool {
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			return true;
+		}
+
+		if ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) {
+			return true;
+		}
+
+		if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
+			return true;
+		}
+
+		return false;
 	}
 
 	/**
