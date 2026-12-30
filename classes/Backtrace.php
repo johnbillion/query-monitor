@@ -145,6 +145,17 @@ class QM_Backtrace implements JsonSerializable {
 	);
 
 	/**
+	 * File/line of the outermost hook frame removed via the `ignore_hook` argument.
+	 * Only needed during construction.
+	 *
+	 * @var array{
+	 *   file: string|null,
+	 *   line: int|null,
+	 * }|null
+	 */
+	protected $ignored_hook_location = null;
+
+	/**
 	 * Pre-computed frame tuples for JSON output: [registryIndex, lineNumber].
 	 *
 	 * @var list<array{
@@ -496,7 +507,19 @@ class QM_Backtrace implements JsonSerializable {
 			$this->caller_frame = $trace[0]->to_data();
 		}
 
-		if ( empty( $trace ) && ! empty( $raw_trace ) ) {
+		$hook_location = $this->ignored_hook_location;
+		$this->ignored_hook_location = null;
+
+		if ( empty( $trace ) && isset( $hook_location['file'], $hook_location['line'] ) ) {
+			// The ignored hook was fired from outside of any function, for example at the top level of a
+			// theme's functions.php file, so the location it was fired from is the only useful information.
+			if ( ! $this->callsite ) {
+				$callsite = new QM_Data_Callsite();
+				$callsite->file = $hook_location['file'];
+				$callsite->line = $hook_location['line'];
+				$this->callsite = $callsite;
+			}
+		} elseif ( empty( $trace ) && ! empty( $raw_trace ) ) {
 			$lowest = $raw_trace[0];
 			$file = isset( $lowest['file'] ) ? QM_Util::standard_dir( $lowest['file'] ) : '';
 
@@ -781,6 +804,10 @@ class QM_Backtrace implements JsonSerializable {
 					}
 				} else {
 					if ( isset( $hook_functions[ $frame['function'] ], $frame['args'][0] ) && is_string( $frame['args'][0] ) && isset( $ignore_hook[ $frame['args'][0] ] ) ) {
+						$this->ignored_hook_location = array(
+							'file' => $frame['file'] ?? null,
+							'line' => $frame['line'] ?? null,
+						);
 						return null;
 					}
 
