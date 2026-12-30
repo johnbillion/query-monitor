@@ -30,6 +30,12 @@ if ( isset( $_GET['_qm_acceptance_group'] ) && 'fatal_errors' === $_GET['_qm_acc
 	}
 }
 
+if ( isset( $_GET['_qm_acceptance_group'] ) && 'application_passwords' === $_GET['_qm_acceptance_group'] ) {
+	// Application passwords are only available over HTTPS or in a local environment. This has to happen
+	// before the current user is determined.
+	add_filter( 'wp_is_application_passwords_available', '__return_true' );
+}
+
 add_action( 'init', function() {
 	if ( ! isset( $_GET['_qm_acceptance_group'], $_GET['_qm_acceptance_test'] ) ) {
 		return;
