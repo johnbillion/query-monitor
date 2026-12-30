@@ -55,6 +55,7 @@
 		"vite": "^8.3.8",
 		"vitepress": "^2.0.0-alpha.21",
 		"vitepress-plugin-rss": "^0.4.6",
+		"web-vitals": "^6.2.3",
 		"wp-json-schemas": "^3",
 		"wp-types": "^3"
 	},
