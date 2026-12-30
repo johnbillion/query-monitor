@@ -26,6 +26,12 @@ const createInterpolateElement = ( text: string ): ComponentChildren => (
 	} )
 );
 
+const menuHasPanel = ( menu: iNavMenu, panel: string ): boolean => (
+	Object.values( menu ).some( ( item ) => (
+		item.panel === panel || ( !! item.children && menuHasPanel( item.children, panel ) )
+	) )
+);
+
 type Props = {
 	active: string;
 	adminMenuElement?: HTMLElement;
@@ -78,7 +84,12 @@ type Props = {
 }
 
 export const QM = ( props: Props ) => {
-	const [ active, setActive ] = useState( props.active );
+	// The remembered panel may not exist on this page, for example a panel that a plugin only adds on some screens.
+	const [ active, setActive ] = useState( () => (
+		! props.active || props.active === 'settings' || menuHasPanel( props.panel_menu, props.active )
+			? props.active
+			: 'overview'
+	) );
 	const [ side, setSide ] = useState( props.side );
 	const [ theme, setTheme ] = useState( props.theme );
 	const [ fabulous, setFabulous ] = useState( props.fabulous );
