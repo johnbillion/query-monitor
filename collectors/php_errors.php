@@ -267,6 +267,11 @@ class QM_Collector_PHP_Errors extends QM_DataCollector {
 			return;
 		}
 
+		// These are already shown in the Doing it Wrong panel.
+		if ( ( $errno & ( E_USER_NOTICE | E_USER_DEPRECATED ) ) && self::is_doing_it_wrong_error() ) {
+			return;
+		}
+
 		if ( ! class_exists( 'QM_Backtrace' ) ) {
 			return;
 		}
@@ -329,6 +334,35 @@ class QM_Collector_PHP_Errors extends QM_DataCollector {
 		}
 
 		$this->log_type( $level );
+	}
+
+	/**
+	 * Whether the error currently being handled was triggered by `_doing_it_wrong()` or one of the
+	 * `_deprecated_*()` functions in WordPress core.
+	 */
+	private static function is_doing_it_wrong_error(): bool {
+		$functions = array(
+			'_doing_it_wrong' => true,
+			'_deprecated_argument' => true,
+			'_deprecated_class' => true,
+			'_deprecated_constructor' => true,
+			'_deprecated_file' => true,
+			'_deprecated_function' => true,
+			'_deprecated_hook' => true,
+		);
+
+		// The core function is at most a few frames above this one, via the error handler, `trigger_error()`,
+		// and `wp_trigger_error()`. The limit keeps this cheap.
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
+		$trace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 8 );
+
+		foreach ( $trace as $frame ) {
+			if ( ! isset( $frame['class'] ) && isset( $functions[ $frame['function'] ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function is_error_suppressed(): bool {
