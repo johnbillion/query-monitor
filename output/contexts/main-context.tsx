@@ -25,6 +25,8 @@ export type MainContextType = {
 	setTheme: ( theme: string ) => void;
 	fabulous: boolean;
 	setFabulous: ( fabulous: boolean ) => void;
+	keyboardShortcut: boolean;
+	setKeyboardShortcut: ( keyboardShortcut: boolean ) => void;
 	filters: FiltersType;
 	setFilters: ( filters: FiltersType ) => void;
 	switchToPanel: ( panelId: string, panelFilters?: PanelContextType['filters'], rowIndex?: number ) => void;
@@ -45,6 +47,8 @@ export const MainContext = createContext<MainContextType>( {
 	setTheme: ( _theme ) => {},
 	fabulous: false,
 	setFabulous: ( _fabulous ) => {},
+	keyboardShortcut: false,
+	setKeyboardShortcut: ( _keyboardShortcut ) => {},
 	filters: {},
 	setFilters: ( _filters ) => {},
 	switchToPanel: ( _panelId, _panelFilters, _rowIndex ) => {},

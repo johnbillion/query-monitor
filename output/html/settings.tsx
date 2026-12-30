@@ -22,6 +22,8 @@ export const Settings = ( {settings}: SettingsProps ) => {
 		setTheme,
 		fabulous,
 		setFabulous,
+		keyboardShortcut,
+		setKeyboardShortcut,
 		durationUnit,
 		setDurationUnit,
 		verified,
@@ -159,6 +161,25 @@ export const Settings = ( {settings}: SettingsProps ) => {
 								} }
 							/>
 							{ __( 'Fabulous', 'query-monitor' ) }
+						</label>
+					</p>
+				</section>
+				<section>
+					<h3>
+						{ __( 'Keyboard shortcut', 'query-monitor' ) }
+					</h3>
+					<p>
+						<label>
+							<input
+								type="checkbox"
+								className="qm-checkbox"
+								name="qm-keyboard-shortcut"
+								checked={ keyboardShortcut }
+								onChange={ ( e ) => {
+									setKeyboardShortcut( e.currentTarget.checked );
+								} }
+							/>
+							{ __( 'Open and close Query Monitor with Shift+F12', 'query-monitor' ) }
 						</label>
 					</p>
 				</section>
