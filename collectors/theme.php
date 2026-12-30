@@ -497,7 +497,14 @@ class QM_Collector_Theme extends QM_DataCollector {
 			$files = ! empty( $this->requested_template_part_files ) ? $this->requested_template_part_files : array();
 			$nopes = ! empty( $this->requested_template_part_nopes ) ? $this->requested_template_part_nopes : array();
 
-			$all = array_merge( $posts, $files, $nopes );
+			$all = array_merge( $posts, $files );
+
+			// Template parts that don't exist in the database nor in the theme weren't loaded.
+			foreach ( $nopes as $part ) {
+				if ( ! in_array( $part['id'], $this->data->unsuccessful_block_template_parts ?? array(), true ) ) {
+					$this->data->unsuccessful_block_template_parts[] = $part['id'];
+				}
+			}
 
 			foreach ( $all as $part ) {
 				$file = isset( $part['path'] ) ? QM_Util::standard_dir( $part['path'] ) : $part['post'];

@@ -577,6 +577,7 @@ export interface Theme {
 			line: number;
 		};
 	}[];
+	unsuccessful_block_template_parts?: string[];
 }
 /**
  * Timing data transfer object.
