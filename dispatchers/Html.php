@@ -411,7 +411,7 @@ class QM_Dispatcher_Html extends QM_Dispatcher {
 
 		$this->output_assets();
 
-		$encoded = QM_Util::json_encode( $json, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG );
+		$encoded = self::encode_inline_data( $json );
 
 		wp_print_inline_script_tag(
 			sprintf(
@@ -422,6 +422,32 @@ class QM_Dispatcher_Html extends QM_Dispatcher {
 				'id' => 'query-monitor-inline-data',
 			)
 		);
+	}
+
+	/**
+	 * Encodes the data for the inline script with one element per line.
+	 *
+	 * Tools that scan the page source with regular expressions, such as email
+	 * address detectors, can take quadratic time on a single long line with many
+	 * quotes and time out. Quotes within strings are encoded as `"`, so the
+	 * remaining quotes are structural and each line contains only a few.
+	 *
+	 * @param array<string, mixed> $json The data to encode.
+	 * @return string|false The encoded data, or false on failure.
+	 */
+	private static function encode_inline_data( array $json ) {
+		$encoded = QM_Util::json_encode( $json, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_QUOT | JSON_PRETTY_PRINT );
+
+		if ( false === $encoded ) {
+			return false;
+		}
+
+		// Remove the indentation and the spaces after keys that pretty printing adds. Strings can't
+		// contain a raw newline, and with JSON_HEX_QUOT they can't contain a raw quote either, so
+		// both replacements only affect the JSON structure.
+		$encoded = (string) preg_replace( '/\n\s+/', "\n", $encoded );
+
+		return str_replace( '": ', '":', $encoded );
 	}
 
 	/**
@@ -577,9 +603,8 @@ class QM_Dispatcher_Html extends QM_Dispatcher {
 
 		printf(
 			// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet
-			'<link rel="stylesheet" href="%1$s?ver=%2$s" media="all" />',
-			esc_url( QueryMonitor::init()->plugin_url( 'assets/build/toolbar.css' ) ),
-			esc_attr( QM_VERSION )
+			'<link rel="stylesheet" href="%s" media="all" />',
+			esc_url( $this->get_build_asset_url( 'toolbar.css' ) )
 		);
 
 		// This unused wrapper with an attribute serves to help the #qm-fatal div break out of an
@@ -830,45 +855,51 @@ class QM_Dispatcher_Html extends QM_Dispatcher {
 	 * @param array<string, array{file: string}> $data Production manifest data.
 	 */
 	private function output_production_assets( array $data ): void {
-		$base_url = $this->qm->plugin_url( 'assets/build' );
-
 		// Toolbar CSS (loaded on the page, outside shadow DOM)
 		$toolbar_file = $data['assets/toolbar.css']['file'] ?? null;
 		if ( $toolbar_file ) {
-			$url = add_query_arg(
-				'ver',
-				QM_VERSION,
-				$base_url . '/' . $toolbar_file,
-			);
 			printf(
 				'<link rel="stylesheet" href="%s">' . "\n",
-				esc_url( $url )
+				esc_url( $this->get_build_asset_url( $toolbar_file ) )
 			);
 		}
 
 		// Panel CSS URL (passed to JS via data attribute, loaded inside shadow DOM)
 		$css_file = $data['assets/query-monitor.css']['file'] ?? null;
 		if ( $css_file ) {
-			$this->panel_css_url = add_query_arg(
-				'ver',
-				QM_VERSION,
-				$base_url . '/' . $css_file,
-			);
+			$this->panel_css_url = $this->get_build_asset_url( $css_file );
 		}
 
 		// JS
 		$js_file = $data['src/index.tsx']['file'] ?? null;
 		if ( $js_file ) {
-			$url = add_query_arg(
-				'ver',
-				QM_VERSION,
-				$base_url . '/' . $js_file,
-			);
 			wp_print_script_tag( [
 				'type' => 'module',
-				'src' => esc_url( $url ),
+				'src' => esc_url( $this->get_build_asset_url( $js_file ) ),
 			] );
 		}
+	}
+
+	/**
+	 * Returns the URL of a built asset. The version includes the file's
+	 * modification time so browsers load the new file after a rebuild.
+	 *
+	 * @param string $file File name in the assets/build directory.
+	 * @return string The asset URL.
+	 */
+	private function get_build_asset_url( string $file ): string {
+		$path = dirname( __DIR__ ) . '/assets/build/' . $file;
+		$version = QM_VERSION;
+
+		if ( is_file( $path ) ) {
+			$version .= '-' . filemtime( $path );
+		}
+
+		return add_query_arg(
+			'ver',
+			$version,
+			$this->qm->plugin_url( 'assets/build/' . $file ),
+		);
 	}
 }
 
