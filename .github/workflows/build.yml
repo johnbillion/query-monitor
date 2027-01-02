@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   build:
     name: Build
-    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-build.yml@b10f3df5caee83f5f1e11efcc44ed314706b053c # 4.1.0
+    uses: johnbillion/plugin-infrastructure/.github/workflows/reusable-build.yml@1bd1c98b15a513f7f99e9a86960e2175d06528b7 # 5.0.0
     permissions:
       contents: write # Required to push release branch and tags
     with:

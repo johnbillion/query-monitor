@@ -57,7 +57,14 @@ if ( is_admin() ) {
 	}
 }
 
-require_once dirname( __DIR__ ) . '/autoload.php';
+$qm_autoload = dirname( __DIR__ ) . '/autoload.php';
+
+// The path only resolves when this file is symlinked, not copied, into the wp-content directory.
+if ( ! is_readable( $qm_autoload ) ) {
+	return;
+}
+
+require_once $qm_autoload;
 
 if ( ! QM_PHP::version_met() ) {
 	return;
