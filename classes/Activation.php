@@ -63,7 +63,7 @@ class QM_Activation extends QM_Plugin {
 		# Only delete db.php if a single site and db.php belongs to Query Monitor
 		$db = WP_CONTENT_DIR . '/db.php';
 
-		if ( file_exists( $db ) && ( $network_wide || ! is_multisite() ) ) {
+		if ( $this->file_mods_allowed() && file_exists( $db ) && ( $network_wide || ! is_multisite() ) ) {
 			# Check the file itself because QM_DB isn't loaded on the CLI
 			$contents = file_get_contents( $db );
 
