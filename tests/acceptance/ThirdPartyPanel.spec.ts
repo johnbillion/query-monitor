@@ -29,3 +29,34 @@ test.describe( 'Third-Party Panel Menus', () => {
 		await expect( page.locator( '#qm-panels' ) ).toContainText( 'Test third-party child panel content.' );
 	} );
 } );
+
+test.describe( 'Third-Party Child of Overview Menu', () => {
+	test.beforeAll( async ( { globalUtils } ) => {
+		globalUtils.installWordPress();
+	} );
+
+	test( 'Third-party child menu item can be added under Overview', async ( { page, QueryMonitor } ) => {
+		const pageErrors: string[] = [];
+		page.on( 'pageerror', ( error ) => pageErrors.push( error.message ) );
+
+		QueryMonitor.loginOnNextVisit( 'admin', 'password' );
+		await QueryMonitor.amOnAPageWithPanelMenu( 'overview-child' );
+		await page.waitForLoadState( 'load' );
+
+		expect( pageErrors, 'Adding a child to the Overview menu should not throw a JS error' ).toEqual( [] );
+
+		await QueryMonitor.openQMPanel( 'Overview' );
+
+		const overviewItem = page.locator( '#qm-panel-menu li' ).filter( {
+			has: page.locator( ':scope > button', { hasText: /^Overview/ } ),
+		} );
+		await expect(
+			overviewItem.locator( 'li button', { hasText: 'Test Overview Child' } ),
+			'Child menu item should be nested under Overview',
+		).toBeVisible();
+		await expect(
+			page.locator( '#wp-admin-bar-query-monitor' ),
+			'Adding a child to the Overview menu should not trigger a PHP error',
+		).not.toHaveClass( /qm-warning|qm-error/ );
+	} );
+} );
