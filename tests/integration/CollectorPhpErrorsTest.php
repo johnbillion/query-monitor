@@ -368,6 +368,24 @@ class CollectorPhpErrorsTest extends Test {
 		self::assertSame( 'prior', reset( $errors )->message );
 	}
 
+	function testTearDownRestoresDisplayErrors(): void {
+		$original = (string) ini_get( 'display_errors' );
+
+		try {
+			ini_set( 'display_errors', '1' );
+			$this->collector->set_up();
+			$during = ini_get( 'display_errors' );
+
+			$this->collector->tear_down();
+			$after = ini_get( 'display_errors' );
+		} finally {
+			ini_set( 'display_errors', $original );
+		}
+
+		self::assertEmpty( $during, 'set_up() should turn off display_errors' );
+		self::assertSame( '1', $after, 'tear_down() should restore the original display_errors value' );
+	}
+
 	function testTearDownDoesNotOverrideDisplayErrorsChangedAfterSetUp(): void {
 		$original = (string) ini_get( 'display_errors' );
 
