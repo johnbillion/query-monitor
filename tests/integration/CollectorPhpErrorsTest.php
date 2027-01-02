@@ -367,4 +367,41 @@ class CollectorPhpErrorsTest extends Test {
 		self::assertCount( 1, $errors );
 		self::assertSame( 'prior', reset( $errors )->message );
 	}
+
+	function testTearDownRestoresDisplayErrors(): void {
+		$original = (string) ini_get( 'display_errors' );
+
+		try {
+			ini_set( 'display_errors', '1' );
+			$this->collector->set_up();
+			$during = ini_get( 'display_errors' );
+
+			$this->collector->tear_down();
+			$after = ini_get( 'display_errors' );
+		} finally {
+			ini_set( 'display_errors', $original );
+		}
+
+		self::assertEmpty( $during, 'set_up() should turn off display_errors' );
+		self::assertSame( '1', $after, 'tear_down() should restore the original display_errors value' );
+	}
+
+	function testTearDownDoesNotOverrideDisplayErrorsChangedAfterSetUp(): void {
+		$original = (string) ini_get( 'display_errors' );
+
+		try {
+			ini_set( 'display_errors', '1' );
+			$this->collector->set_up();
+
+			// Simulates a plugin turning off display_errors after QM has loaded.
+			ini_set( 'display_errors', '0' );
+
+			$this->collector->tear_down();
+			$actual = ini_get( 'display_errors' );
+		} finally {
+			ini_set( 'display_errors', $original );
+		}
+
+		self::assertSame( '0', $actual, 'tear_down() should not overwrite a display_errors value that was changed after set_up()' );
+	}
 }

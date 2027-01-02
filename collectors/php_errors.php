@@ -81,7 +81,8 @@ class QM_Collector_PHP_Errors extends QM_DataCollector {
 
 		$this->error_reporting = error_reporting();
 		$this->display_errors = ini_get( 'display_errors' );
-		ini_set( 'display_errors', '0' );
+		// An empty string means off, and can be told apart from the '0' that other code usually sets.
+		ini_set( 'display_errors', '' );
 
 		// The previous error handler has already seen this error, so it's recorded without being passed on.
 		if ( $prior_error ) {
@@ -117,7 +118,7 @@ class QM_Collector_PHP_Errors extends QM_DataCollector {
 			error_reporting( $this->error_reporting );
 		}
 
-		if ( is_string( $this->display_errors ) ) {
+		if ( is_string( $this->display_errors ) && '' === ini_get( 'display_errors' ) ) {
 			ini_set( 'display_errors', $this->display_errors );
 		}
 
